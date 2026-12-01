@@ -71,7 +71,7 @@ KNOWN_THPOOL_PROFILES = (ThPoolProfile("thin-generic", N_("Generic")),
 
 EXTERNAL_DEPENDENCIES = [availability.BLOCKDEV_LVM_PLUGIN]
 
-safe_name_characters = "0-9a-zA-Z._-"
+safe_name_characters = "0-9a-zA-Z+._-"
 
 if hasattr(blockdev.LVMTech, "DEVICES"):
     try:
@@ -114,7 +114,10 @@ def _set_global_config():
     if not HAVE_LVMDEVICES:
         # now explicitly "accept" all LVM devices
         for device in _lvm_devices:
-            device_string += "\"a|%s$|\"," % device
+            pattern = re.escape(device)
+            # Escape the regex for the double-quoted LVM config string.
+            pattern = pattern.replace("\\", "\\\\").replace('"', '\\"')
+            device_string += '"a|%s$|",' % pattern
 
         # now add all devices to the "reject" filter
         device_string += "\"r|.*|\""
@@ -239,7 +242,7 @@ def determine_parent_lv(internal_lv, lvs, lv_info):
         # try name matching
         # check if the lv's name is the name of the internal LV without the suffix
         # e.g. 'pool' and 'pool_tmeta'
-        if re.match(lv.lvname + internal_lv.name_suffix + "$", internal_lv.lvname):
+        if re.match(re.escape(lv.lvname) + internal_lv.name_suffix + "$", internal_lv.lvname):
             return lv
 
     return None

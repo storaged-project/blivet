@@ -1,10 +1,28 @@
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch, mock_open
 
 import blivet.devicelibs.lvm as lvm
 
 
 class LVMTestCase(unittest.TestCase):
+
+    @patch.object(lvm, "HAVE_LVMDEVICES", False)
+    @patch.object(lvm, "_lvm_devices", {"/dev/vg/lv+data"})
+    @patch.object(lvm.blockdev.lvm, "set_global_config")
+    def test_legacy_filter_escapes_device_path(self, set_global_config):
+        lvm._set_global_config()
+
+        self.assertIn(r'filter=["a|/dev/vg/lv\\+data$|","r|.*|"]',
+                      set_global_config.call_args.args[0])
+
+    def test_determine_parent_lv_with_plus_in_name(self):
+        vg = SimpleNamespace(name="vg")
+        other_lv = SimpleNamespace(vg=vg, name="vg-+foo", lvname="+foo", display_lvname="+foo")
+        pool = SimpleNamespace(vg=vg, name="vg-pool+data", lvname="pool+data", display_lvname="pool+data")
+        metadata = SimpleNamespace(vg=vg, lvname="pool+data_tmeta", name_suffix=r"_[trc]meta(_[0-9]+)?")
+
+        self.assertIs(lvm.determine_parent_lv(metadata, [other_lv, pool], {}), pool)
 
     def test_lvm_autoactivation(self):
         localconf = "global { event_activation = 0 }"
