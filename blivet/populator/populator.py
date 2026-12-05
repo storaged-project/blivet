@@ -527,7 +527,7 @@ class PopulatorMixin(object, metaclass=SynchronizedMeta):
             self._deferred_devices = deferred if devices else None
             if not devices and deferred:
                 devices = [d for d in new_devices if udev.device_get_name(d) in deferred]
-                deferred.clear()
+                deferred.difference_update(udev.device_get_name(d) for d in devices)
 
             if len(devices) == 0:
                 # nothing is changing -- we are finished building devices

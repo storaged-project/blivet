@@ -125,6 +125,30 @@ class PopulatorTestCase(unittest.TestCase):
                     self.assertFalse(device.parents)
                 self.assertEqual(device.original_format.type, "xfs")
 
+    @patch("blivet.devicelibs.disk.update_volume_info")
+    @patch("blivet.devicelibs.lvm.lvm_dbusd_refresh")
+    @patch("blivet.static_data.lvm_info.blockdev.lvm.lvs", return_value=[])
+    @patch("blivet.udev.blockdev.dm.get_subsystem_from_name", return_value="CRYPT")
+    @patch("blivet.udev.get_devices")
+    def test_deferred_mapper_reappears(self, get_devices, *_args):
+        def mapper(number, name):
+            node = "dm-%d" % number
+            return dict(SYS_NAME=node, SYS_PATH="/sys/test/" + node, DM_NAME=name,
+                        DM_UUID="CRYPT-LUKS2-test-" + name)
+
+        returning = mapper(0, "returning")
+        present = mapper(1, "present")
+        gone = mapper(2, "gone")
+        # All three lack discoverable parents. Only one is visible on the first retry.
+        final = [dict(returning, ID_FS_TYPE="xfs"), present]
+        get_devices.side_effect = [[returning, present, gone], [present], final, final]
+
+        tree = DeviceTree()
+        tree.populate()
+
+        self.assertCountEqual([d.name for d in tree.devices], ["returning", "present"])
+        self.assertEqual(tree.get_device_by_name("returning").format.type, "xfs")
+
     @patch("blivet.static_data.lvm_info.blockdev.lvm.lvs", return_value=[])
     @patch("blivet.udev.device_get_symlinks", return_value=[])
     @patch.object(DeviceTree, "_reason_to_skip_device", return_value=None)
