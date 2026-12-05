@@ -90,6 +90,7 @@ class PopulatorMixin(object, metaclass=SynchronizedMeta):
         self.drop_device_info_cache()
 
         self._cleanup = False
+        self._deferred_devices = None
 
     def _add_parent_devices(self, info):
         """ Add all parents of a device, raising DeviceTreeError on failure.
@@ -316,6 +317,9 @@ class PopulatorMixin(object, metaclass=SynchronizedMeta):
                 log.error("error handling device %s: %s", name, str(e))
                 device = self.get_device_by_name(name, incomplete=True, hidden=True)
                 if device is None:
+                    if self._deferred_devices is not None:
+                        self._deferred_devices.add(name)
+                        return
                     try:
                         parents = self._add_parent_devices(info)
                     except DeviceTreeError:
@@ -477,6 +481,7 @@ class PopulatorMixin(object, metaclass=SynchronizedMeta):
         try:
             self._populate()
         finally:
+            self._deferred_devices = None
             parted.clear_exn_handler()
             self._hide_ignored_disks()
 
@@ -499,6 +504,7 @@ class PopulatorMixin(object, metaclass=SynchronizedMeta):
         self.setup_disk_images()
 
         old_devices = {}
+        deferred = set()
         n_devices = 0
         report = True
 
@@ -514,6 +520,14 @@ class PopulatorMixin(object, metaclass=SynchronizedMeta):
                     old_devices[new_name] = new_device
                     n_devices += 1
                     devices.append(new_device)
+
+            # A parent (e.g. an LV on MD) can become known later in the scan.
+            # Once there are no new devices, retry failed helpers with the
+            # usual StorageDevice fallback enabled.
+            self._deferred_devices = deferred if devices else None
+            if not devices and deferred:
+                devices = [d for d in new_devices if udev.device_get_name(d) in deferred]
+                deferred.clear()
 
             if len(devices) == 0:
                 # nothing is changing -- we are finished building devices
