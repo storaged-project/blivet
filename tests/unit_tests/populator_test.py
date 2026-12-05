@@ -6,7 +6,7 @@ import gi
 gi.require_version("BlockDev", "3.0")
 from gi.repository import BlockDev as blockdev
 
-from blivet.devices import DiskDevice, DMDevice, FileDevice, LoopDevice
+from blivet.devices import DiskDevice, DMDevice, FileDevice, LoopDevice, LUKSDevice
 from blivet.devices import MDRaidArrayDevice, MultipathDevice, OpticalDevice
 from blivet.devices import PartitionDevice, StorageDevice
 from blivet.devices import NVMeNamespaceDevice, NVMeFabricsNamespaceDevice
@@ -90,6 +90,64 @@ class PopulatorTestCase(unittest.TestCase):
         device = devicetree.get_device_by_name(name)
         self.assertIsNotNone(device)
         self.assertIsInstance(device, StorageDevice)
+
+    @patch("blivet.devicelibs.disk.update_volume_info")
+    @patch("blivet.devicelibs.lvm.lvm_dbusd_refresh")
+    @patch("blivet.static_data.lvm_info.blockdev.lvm.lvs", return_value=[])
+    @patch("blivet.udev.blockdev.dm.get_subsystem_from_name", return_value="CRYPT")
+    @patch("blivet.udev.get_devices")
+    def test_luks_mapper_before_parent(self, get_devices, *_args):
+        mapper = dict(SYS_NAME="dm-0", SYS_PATH="/sys/test/dm-0", DM_NAME="mapped",
+                      DM_UUID="CRYPT-LUKS2-test-mapped", ID_FS_TYPE="xfs")
+        backing = dict(SYS_NAME="backing", SYS_PATH="/sys/test/backing", DEVTYPE="disk",
+                       MAJOR="8", MINOR="0")
+
+        def find_parents(tree, _info):
+            parent = tree.get_device_by_name("backing")
+            if parent is None:
+                raise DeviceTreeError("backing device not discovered yet")
+            return [parent]
+
+        for parent_present in (True, False):
+            with self.subTest(parent_present=parent_present):
+                tree = DeviceTree()
+                get_devices.return_value = [mapper, backing] if parent_present else [mapper]
+                with patch.object(DeviceTree, "_add_parent_devices", find_parents):
+                    tree.populate()
+
+                device = tree.get_device_by_name("mapped")
+                if parent_present:
+                    self.assertIsInstance(device, LUKSDevice)
+                    self.assertIs(device.raw_device, tree.get_device_by_name("backing"))
+                    self.assertEqual(device.raw_device.children, [device])
+                else:
+                    self.assertIs(type(device), StorageDevice)
+                    self.assertFalse(device.parents)
+                self.assertEqual(device.original_format.type, "xfs")
+
+    @patch("blivet.devicelibs.disk.update_volume_info")
+    @patch("blivet.devicelibs.lvm.lvm_dbusd_refresh")
+    @patch("blivet.static_data.lvm_info.blockdev.lvm.lvs", return_value=[])
+    @patch("blivet.udev.blockdev.dm.get_subsystem_from_name", return_value="CRYPT")
+    @patch("blivet.udev.get_devices")
+    def test_deferred_mapper_reappears(self, get_devices, *_args):
+        def mapper(number, name):
+            node = "dm-%d" % number
+            return dict(SYS_NAME=node, SYS_PATH="/sys/test/" + node, DM_NAME=name,
+                        DM_UUID="CRYPT-LUKS2-test-" + name)
+
+        returning = mapper(0, "returning")
+        present = mapper(1, "present")
+        gone = mapper(2, "gone")
+        # All three lack discoverable parents. Only one is visible on the first retry.
+        final = [dict(returning, ID_FS_TYPE="xfs"), present]
+        get_devices.side_effect = [[returning, present, gone], [present], final, final]
+
+        tree = DeviceTree()
+        tree.populate()
+
+        self.assertCountEqual([d.name for d in tree.devices], ["returning", "present"])
+        self.assertEqual(tree.get_device_by_name("returning").format.type, "xfs")
 
     @patch("blivet.static_data.lvm_info.blockdev.lvm.lvs", return_value=[])
     @patch("blivet.udev.device_get_symlinks", return_value=[])
