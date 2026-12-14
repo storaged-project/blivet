@@ -40,6 +40,25 @@ class MiscTest(unittest.TestCase):
         # real deduplication
         self.assertEqual([1, 2, 3, 4, 5, 6], util.dedup_list([1, 2, 3, 4, 2, 2, 2, 1, 3, 5, 3, 6, 6, 2, 3, 1, 5]))
 
+    def test_unescape_proc_path(self):
+        # no escape sequences, no change
+        self.assertEqual(util.unescape_proc_path("/mnt/test"), "/mnt/test")
+        # space, tab, newline and backslash
+        self.assertEqual(util.unescape_proc_path("/mnt/test\\040a"), "/mnt/test a")
+        self.assertEqual(util.unescape_proc_path("/mnt/test\\011a"), "/mnt/test\ta")
+        self.assertEqual(util.unescape_proc_path("/mnt/test\\012a"), "/mnt/test\na")
+        self.assertEqual(util.unescape_proc_path("/mnt/test\\134a"), "/mnt/test\\a")
+        # multiple escape sequences
+        self.assertEqual(util.unescape_proc_path("/mnt/test\\040a\\040b"), "/mnt/test a b")
+        self.assertEqual(util.unescape_proc_path("/mnt/test\\012a\\040b\\134c"),
+                         "/mnt/test\na b\\c")
+
+    @patch("blivet.util.open")
+    def test_get_mount_device_unescapes_paths(self, open_mock):
+        open_mock.return_value = StringIO("/dev/mapper/Data\\040Disk /mnt/My\\040Data ext4 rw 0 0\n")
+
+        self.assertEqual(util.get_mount_device("/mnt/My Data"), "/dev/mapper/Data Disk")
+
     @unittest.skipIf(not os.path.exists("/run/dbus/system_bus_socket"), "system bus socket does not exist")
     def test_detect_virt(self):
         in_virt = not util.run_program(["systemd-detect-virt", "--vm"])

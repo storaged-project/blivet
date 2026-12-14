@@ -270,6 +270,22 @@ def umount(mountpoint):
     return run_program(["umount", mountpoint])
 
 
+def unescape_proc_path(path):
+    """ Unescape a path from the /proc filesystem (e.g. /proc/mounts).
+
+        The kernel escapes special characters (space, tab, newline, backslash)
+        in paths in /proc/mounts, /proc/self/mountinfo etc. using octal escape
+        sequences, e.g. "\040" for a space.
+
+        :param str path: the escaped path
+        :returns: the unescaped path
+        :rtype: str
+    """
+    return re.sub(r'\\([0-7]{3})',
+                  lambda match: chr(int(match.group(1), 8)),
+                  path)
+
+
 def get_mount_paths(dev):
     """ Given a device node path, return a list of all active mountpoints.
 
@@ -296,8 +312,8 @@ def get_mount_device(mountpoint):
             except ValueError:
                 continue
 
-            if path == mountpoint:
-                mount_device = device
+            if unescape_proc_path(path) == mountpoint:
+                mount_device = unescape_proc_path(device)
                 break
 
     if mount_device and re.match(r'/dev/loop\d+$', mount_device):

@@ -547,6 +547,7 @@ class PopulatorMixin(object, metaclass=SynchronizedMeta):
                 except ValueError:
                     log.error("failed to parse /proc/mounts line: %s", line)
                     continue
+                mountpoint = util.unescape_proc_path(mountpoint)
                 if fstype in formats.fslib.nodev_filesystems:
                     if not flags.include_nodev:
                         continue

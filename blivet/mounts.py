@@ -58,8 +58,8 @@ class _MountinfoCache(object):
                 if not fstype.startswith("btrfs"):
                     continue
 
-                root = fields[3]
-                mountpoint = fields[4]
+                root = util.unescape_proc_path(fields[3])
+                mountpoint = util.unescape_proc_path(fields[4])
                 # store the canonical device path
                 devspec = resolve_devspec(fields[separator_index + 2],
                                           sysname=True)
@@ -162,6 +162,7 @@ class MountsCache(object):
                 if devspec.startswith("/dev"):
                     devspec = resolve_devspec(devspec, sysname=True) or devspec
 
+                mountpoint = util.unescape_proc_path(mountpoint)
                 if fstype == "btrfs":
                     root = mountinfo.get_root(devspec, mountpoint)
                     if root is not None:
