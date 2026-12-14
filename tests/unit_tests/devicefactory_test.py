@@ -1373,6 +1373,7 @@ class BlivetFactoryTestCase(DeviceFactoryTestCase):
 
         return device
 
+    @patch("blivet.devices.dm.DMDevice.type_external_dependencies", return_value=set())
     @patch("blivet.devices.btrfs.BTRFSVolumeDevice.type_external_dependencies", return_value=set())
     @patch("blivet.devices.btrfs.BTRFSSubVolumeDevice.type_external_dependencies", return_value=set())
     @patch("blivet.formats.fs.BTRFS.formattable", return_value=True)

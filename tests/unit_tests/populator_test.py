@@ -161,6 +161,8 @@ class PopulatorHelperTestCase(unittest.TestCase):
 class DMDevicePopulatorTestCase(PopulatorHelperTestCase):
     helper_class = DMDevicePopulator
 
+    @patch("blivet.tasks.availability.BLOCKDEV_DM_TECH.availability_errors", return_value=[])
+    @patch("blivet.tasks.availability.BLOCKDEV_DM_PLUGIN._availability_errors", [])
     @patch("blivet.udev.device_is_dm_luks", return_value=False)
     @patch("blivet.udev.device_is_dm_integrity", return_value=False)
     @patch("blivet.udev.device_is_dm_bitlk", return_value=False)
@@ -183,6 +185,8 @@ class DMDevicePopulatorTestCase(PopulatorHelperTestCase):
         self.assertFalse(self.helper_class.match(None))
         device_is_dm_luks.return_value = False
 
+    @patch("blivet.tasks.availability.BLOCKDEV_DM_TECH.availability_errors", return_value=[])
+    @patch("blivet.tasks.availability.BLOCKDEV_DM_PLUGIN._availability_errors", [])
     @patch("blivet.udev.device_is_dm_luks", return_value=False)
     @patch("blivet.udev.device_is_dm_integrity", return_value=False)
     @patch("blivet.udev.device_is_dm_bitlk", return_value=False)
@@ -763,6 +767,8 @@ class NVMeFabricsNamespaceDevicePopulatorTestCase(PopulatorHelperTestCase):
 class MDDevicePopulatorTestCase(PopulatorHelperTestCase):
     helper_class = MDDevicePopulator
 
+    @patch("blivet.tasks.availability.BLOCKDEV_MD_TECH.availability_errors", return_value=[])
+    @patch("blivet.tasks.availability.BLOCKDEV_MDRAID_PLUGIN._availability_errors", [])
     @patch("blivet.udev.device_get_md_container", return_value=None)
     @patch("blivet.udev.device_is_md", return_value=True)
     def test_match(self, *args):
@@ -784,6 +790,8 @@ class MDDevicePopulatorTestCase(PopulatorHelperTestCase):
         device_get_md_container.return_value = True
         self.assertEqual(self.helper_class.match(None), False)
 
+    @patch("blivet.tasks.availability.BLOCKDEV_MD_TECH.availability_errors", return_value=[])
+    @patch("blivet.tasks.availability.BLOCKDEV_MDRAID_PLUGIN._availability_errors", [])
     @patch("blivet.udev.device_is_cdrom", return_value=False)
     @patch("blivet.udev.device_is_disk", return_value=False)
     @patch("blivet.udev.device_is_dm", return_value=False)
@@ -858,6 +866,8 @@ class MultipathDevicePopulatorTestCase(PopulatorHelperTestCase):
         device_is_dm_partition.return_value = False
         self.assertEqual(MultipathDevicePopulator.match(None), False)
 
+    @patch("blivet.tasks.availability.BLOCKDEV_DM_TECH.availability_errors", return_value=[])
+    @patch("blivet.tasks.availability.BLOCKDEV_DM_PLUGIN._availability_errors", [])
     @patch("blivet.udev.device_is_cdrom", return_value=False)
     @patch("blivet.udev.device_is_loop", return_value=False)
     @patch("blivet.udev.device_is_partition", return_value=False)
@@ -932,6 +942,8 @@ class FormatPopulatorTestCase(PopulatorHelperTestCase):
 
     @patch("blivet.tasks.availability.BLOCKDEV_LVM_TECH.availability_errors", return_value=[])
     @patch("blivet.tasks.availability.BLOCKDEV_LVM_PLUGIN._availability_errors", [])
+    @patch("blivet.tasks.availability.BLOCKDEV_MD_TECH.availability_errors", return_value=[])
+    @patch("blivet.tasks.availability.BLOCKDEV_MDRAID_PLUGIN._availability_errors", [])
     # pylint: disable=unused-argument
     def test_match(self, *args):
         if self.udev_type is None:
@@ -946,6 +958,8 @@ class FormatPopulatorTestCase(PopulatorHelperTestCase):
 
     @patch("blivet.tasks.availability.BLOCKDEV_LVM_TECH.availability_errors", return_value=[])
     @patch("blivet.tasks.availability.BLOCKDEV_LVM_PLUGIN._availability_errors", [])
+    @patch("blivet.tasks.availability.BLOCKDEV_MD_TECH.availability_errors", return_value=[])
+    @patch("blivet.tasks.availability.BLOCKDEV_MDRAID_PLUGIN._availability_errors", [])
     @patch("blivet.static_data.mpath_members.is_mpath_member", return_value=False)
     @patch("blivet.udev.device_is_partition", return_value=False)
     @patch("blivet.udev.device_is_dm_partition", return_value=False)

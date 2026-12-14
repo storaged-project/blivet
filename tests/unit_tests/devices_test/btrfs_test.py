@@ -20,7 +20,10 @@ DEVICE_CLASSES = [
 
 @unittest.skipUnless(not any(x.unavailable_type_dependencies() for x in DEVICE_CLASSES), "some unsupported device classes required for this test")
 class BlivetNewBtrfsVolumeDeviceTest(unittest.TestCase):
-    def test_new_btrfs(self):
+    @patch("blivet.formats.fs.Ext4FS.supported", return_value=True)
+    @patch("blivet.formats.fs.Ext4FS.formattable", return_value=True)
+    @patch("blivet.formats.fs.BTRFS.formattable", return_value=True)
+    def test_new_btrfs(self, *args):  # pylint: disable=unused-argument
         b = blivet.Blivet()
         bd = StorageDevice("bd1", fmt=blivet.formats.get_format("btrfs"),
                            size=Size("2 GiB"), exists=False)
@@ -61,7 +64,10 @@ class BlivetNewBtrfsVolumeDeviceTest(unittest.TestCase):
         self.assertEqual(sub.size, vol.size)
         self.assertEqual(sub.volume, vol)
 
-    def test_new_btrfs_options(self):
+    @patch("blivet.formats.fs.Ext4FS.supported", return_value=True)
+    @patch("blivet.formats.fs.Ext4FS.formattable", return_value=True)
+    @patch("blivet.formats.fs.BTRFS.formattable", return_value=True)
+    def test_new_btrfs_options(self, *args):  # pylint: disable=unused-argument
         b = blivet.Blivet()
         bd = StorageDevice("bd1", fmt=blivet.formats.get_format("btrfs"),
                            size=Size("2 GiB"), exists=False)
