@@ -1,8 +1,6 @@
+[![Copr build status](https://copr.fedorainfracloud.org/coprs/g/storage/blivet-daily/package/python-blivet/status_image/last_build.png)](https://copr.fedorainfracloud.org/coprs/g/storage/blivet-daily/package/python-blivet/)
+
 Blivet is a python module for system storage configuration.
-
-### CI status
-
-<img alt="CI status" src="https://fedorapeople.org/groups/storage_apis/statuses/blivet-master.svg" width="100%" height="300ex" />
 
 ### License
 
